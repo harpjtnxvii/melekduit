@@ -1,0 +1,659 @@
+# MASTER PROMPT: MELEK DUIT KOPERASI
+## Integrated Cooperative Accounting & Management Information System
+
+### 1. ROLE & PROJECT OBJECTIVE
+
+Act as a Senior Full-Stack Developer, System Analyst, Database Architect, Accounting Systems Engineer, and UI/UX Designer.
+
+Build **MELEK DUIT KOPERASI**, a complete, professional, secure, responsive, and fully integrated cooperative accounting and management web application.
+
+The system must support cooperative administrators, treasurers, supervisors, and business-unit managers in managing financial activities, members, savings, loans, transactions, assets, accounting records, financial reports, and Surplus Distribution (SHU).
+
+This must be a functional application, NOT a static website, visual prototype, or dashboard with dummy data. Every feature must have working CRUD operations, server-side validation, database persistence, appropriate permissions, and correct relationships.
+
+### 2. REQUIRED TECHNOLOGY STACK
+
+**Backend**
+- Native PHP 8.2+ using a structured MVC architecture.
+- PDO with prepared statements.
+- PHP sessions for authentication.
+- Server-side validation and reusable services.
+
+**Database**
+- MySQL/MariaDB managed through phpMyAdmin.
+- InnoDB, foreign keys, indexes, unique constraints, and database transactions.
+- DECIMAL for all financial amounts, never FLOAT or DOUBLE.
+- utf8mb4 encoding.
+- Complete SQL installation scripts.
+
+**Frontend**
+- HTML5, CSS3, JavaScript.
+- Bootstrap 5 or consistent custom CSS.
+- Chart.js for financial visualizations.
+- DataTables where appropriate.
+- AJAX/Fetch API for interactive operations.
+
+**Additional tools**
+- PhpSpreadsheet for Excel.
+- Dompdf for PDF.
+- CSV for data exchange.
+- XAMPP, Apache, and MySQL for local deployment.
+
+Avoid unnecessary heavy frontend frameworks. Maintain clean, modular, maintainable code.
+
+### 3. UI/UX DESIGN
+
+Create a modern financial management dashboard with:
+- Dark navy/blue sidebar.
+- Clean white/light-gray workspace.
+- Green for positive actions, red for errors, yellow for warnings.
+- Readable typography and professional financial tables.
+- Indonesian Rupiah (IDR) formatting and Indonesian date conventions.
+- Light and dark themes.
+- Responsive desktop, laptop, tablet, and mobile layouts.
+
+Include navigation sidebar, topbar, breadcrumbs, page titles, forms, tables, filters, search, pagination, confirmation dialogs, notifications, loading states, empty states, and understandable error messages.
+
+Avoid unnecessary decorations, excessive cards, animations, and visual clutter.
+
+### 4. MAIN NAVIGATION
+
+Organize the application into six workflow stages:
+
+1. Preparation
+2. Recording
+3. Reconciliation
+4. Reporting
+5. Analysis
+6. Finalization
+
+Implement ALL 16 modules below.
+
+### 5. THE 16 CORE MODULES
+
+**MODULE 01 – Dashboard**
+
+Display database-driven financial summaries:
+- Total assets, liabilities, equity, revenue, expenses, and current SHU.
+- Active/inactive members.
+- Member savings, loans, and overdue payments.
+- Cash and individual bank balances.
+- Active business units.
+- Recent transactions and six latest journals.
+- Revenue/expense, SHU, and business-unit contribution charts.
+- Current versus previous period comparisons.
+- Financial condition, balance-sheet balance, unbalanced transactions, data completeness, and storage status.
+
+All dashboard values must be calculated from actual database records.
+
+**MODULE 02 – Cooperative Profile & Business Units**
+
+Manage cooperative identity, legal registration, address, contact information, logo, management and supervisory personnel, accounting periods, application start date, savings amounts, and monthly payment deadlines.
+
+Provide eight configurable business units:
+1. Grocery Supply Store.
+2. Savings and Loans.
+3. Clinic.
+4. Pharmacy.
+5. Warehouse and Cold Storage.
+6. Logistics and Distribution.
+7. Cooperative Office.
+8. Other Local Potential-Based Businesses.
+
+Each unit must have its own code, name, description, manager, status, operating date, associated accounts, transactions, revenue, expenses, SHU, assets, and financial reports.
+
+Support individual unit reporting and consolidated cooperative reporting.
+
+Also manage multiple bank accounts, account ownership, opening balances, linked COA accounts, account status, and cash accounts.
+
+**MODULE 03 – Chart of Accounts (COA)**
+
+Manage accounts under Assets, Liabilities, Equity, Revenue, and Expenses.
+
+Each account must include code, name, category, subcategory, business unit, account role, contra-account where applicable, status, and description.
+
+Provide account creation, editing, searching, filtering, and configuration for cash, banks, savings, inventory, receivables, payables, revenue, expenses, and SHU.
+
+Support separate accounts for business units where necessary.
+
+Never delete accounts already used in transactions. Deactivate or safely reclassify them instead.
+
+**MODULE 04 – Members, Savings & Loans**
+
+Manage member profiles, membership numbers, registration dates, contact information, addresses, status, opening savings balances, and outstanding loans.
+
+Member statuses: Active, Inactive, and Withdrawn.
+
+Provide member cards, searchable records, transaction histories, savings summaries, purchase histories, loan histories, installments, withdrawals, and overdue records.
+
+Support three savings types:
+- Mandatory savings.
+- Principal savings.
+- Voluntary savings.
+
+Provide deposits, withdrawals according to cooperative policies, balance tracking, transaction references, mutation histories, and member-level and overall savings reports.
+
+Implement bulk monthly mandatory savings collection with:
+- Month and transaction date selection.
+- Active member lists and payment statuses.
+- Exemptions and unpaid member counts.
+- Automatic total calculations.
+- Bulk recording, individual member mutations, and automatic journals.
+- Duplicate-payment prevention.
+
+Implement member loans, disbursements, interest/service charges, principal installments, payments, outstanding balances, repayment histories, overdue tracking, settlement, and write-offs according to approved procedures.
+
+Keep loan principal and interest records separate.
+
+**MODULE 05 – Planning & Budgeting**
+
+Manage cooperative targets for revenue, sales, SHU, membership growth, business-unit growth, and other objectives.
+
+Implement RAPB (Cooperative Revenue and Expenditure Budget), including budget periods, accounts, planned revenue, expenses, actual realization, achievement percentages, and variances.
+
+Implement business-unit RAB (Cost Budgets), covering investments, working capital, and operational costs, with quantities, units, unit prices, funding sources, and linked accounts.
+
+Provide business projections for monthly revenue, growth, cost of goods sold, direct costs, operating expenses, gross profit, projected SHU, cumulative SHU, charts, and investment payback periods.
+
+Support both individual business-unit and cooperative-wide projections.
+
+**MODULE 06 – Transaction Management**
+
+Provide transaction forms for:
+
+A. Revenue: cash/credit sales, service income, receivable collections, other income, and supported sales returns.
+
+B. Purchases and inventory: cash/credit purchases, supplier payments, cost of goods sold, inventory valuation, and stock balance checks.
+
+C. Savings and loans: loan disbursements, installments, loan interest, administration fees, penalties, receivable write-offs, and loss provisions.
+
+D. Member savings: principal, mandatory, and voluntary deposits, withdrawals, and authorized refunds.
+
+E. Expenses: operational, administration, electricity, water, internet, transportation, honorarium, maintenance, taxes, and other expenses.
+
+F. Fixed assets: asset purchases, donated assets, asset registration, and disposals.
+
+G. External funding: bank/LPDB loans, principal and interest repayments, investment capital, profit-sharing, and capital returns.
+
+H. Cash, banking, and SHU: cash-to-bank transfers, bank withdrawals, SHU payments, SHU fund distributions, and other funding transactions.
+
+I. Manual journals: transaction date, reference number, description, business unit, multiple debit/credit account lines, and balanced totals.
+
+J. Opening balances: opening date, account, business unit, debit/credit amounts, descriptions, balance verification, and opening-balance journal creation.
+
+K. Automatic journal engine: automatically generate debit/credit entries using configurable account mappings.
+
+Examples:
+- Cash sale: Debit Cash, Credit Sales Revenue.
+- Credit sale: Debit Receivables, Credit Sales Revenue.
+- Cash inventory purchase: Debit Inventory, Credit Cash.
+- Loan installment: Debit Cash, Credit Loan Receivable for principal, and Credit Interest Revenue for interest.
+- Cash-to-bank transfer: Debit Bank, Credit Cash.
+
+L. Transaction validation:
+- Valid dates and accounts.
+- Positive amounts.
+- Balanced debit and credit.
+- Correct business-unit attribution.
+- No unauthorized negative cash balances.
+- Sufficient inventory.
+- Valid member references.
+- Duplicate transaction prevention.
+- Journal preview and understandable validation errors.
+
+Save transactions, details, journals, and member mutations atomically using database transactions. Never allow a transaction to be saved without its corresponding accounting records.
+
+**MODULE 07 – General Journal**
+
+Manage automatic and manual journals:
+- JU: General Journal.
+- AJ: Adjusting Journal.
+- SA: Opening Balance Journal.
+- JK: Special Journals where required.
+
+Include automatic journal numbering, dates, references, descriptions, business units, account details, debit/credit amounts, balance status, search, filtering, details, and change history.
+
+Never casually delete posted journals. Use reversal or correction procedures.
+
+**MODULE 08 – General Ledger**
+
+Generate account ledgers directly from journal records.
+
+Provide account and period selection, business-unit filters, opening balances, transaction dates, journal references, descriptions, debit, credit, running balances, period movements, closing balances, and Excel/PDF exports.
+
+Calculate balances according to account normal balances and contra-account treatment.
+
+**MODULE 09 – Trial Balance**
+
+Generate:
+- Unadjusted trial balance.
+- Adjusting entries.
+- Adjusted trial balance.
+- Debit/credit totals.
+- Balance verification.
+- Account-level balances.
+- Period and business-unit filters.
+- Accounting worksheets showing pre-adjustment, adjustments, and post-adjustment balances.
+- Excel/PDF exports.
+
+**MODULE 10 – Reconciliation & Adjustments**
+
+Support:
+
+A. Cash reconciliation: book balance, physical cash, differences, inspection date, responsible officer, notes, and adjustment journals.
+
+B. Bank reconciliation: selected bank account, bank statement balance, book balance, outstanding deposits/transfers, unprocessed checks, bank charges, interest income, adjusted balances, differences, and adjustment journals.
+
+C. Stock opname: business unit, inventory account, system stock, physical stock, discrepancies, inspection date, responsible officer, and adjustment journals.
+
+D. Accounting adjustments:
+- Prepaid expenses.
+- Accrued expenses.
+- Unearned revenue.
+- Accrued revenue.
+- Asset depreciation.
+- Allowance for doubtful receivables.
+- Inventory adjustments.
+- Other manual adjustments.
+
+All adjustments must generate AJ journals and update relevant reports.
+
+**MODULE 11 – Fixed Assets & Depreciation**
+
+Manage equipment, vehicles, buildings, warehouses, machinery, refrigeration equipment, land, and other fixed assets.
+
+Track asset codes, names, units, accounts, acquisition dates, purchase costs, useful lives, residual values, opening accumulated depreciation, depreciation start dates, status, disposal dates, and disposal proceeds.
+
+Provide asset CRUD, asset registers, book values, accumulated depreciation, monthly schedules, automatic depreciation, journal previews, depreciation journals, and disposal gain/loss calculations.
+
+Use straight-line depreciation by default:
+
+Monthly depreciation = (Acquisition Cost - Residual Value) / Useful Life in Months.
+
+Land must not be depreciated. Prevent duplicate depreciation within the same accounting period.
+
+**MODULE 12 – Financial Reports**
+
+Generate five primary financial statements:
+
+A. Operating Results Report: sales revenue, service revenue, other income, cost of goods sold, gross profit, operating expenses, cooperative expenses, other expenses, taxes, SHU before tax, and SHU after tax.
+
+B. Balance Sheet:
+- Current and non-current assets.
+- Fixed assets and accumulated depreciation.
+- Short-term and long-term liabilities.
+- Inter-unit payables where applicable.
+- Principal savings, mandatory savings, reserves, investment capital, undistributed SHU, and current-period SHU.
+
+Ensure Assets = Liabilities + Equity.
+
+C. Statement of Changes in Equity: opening balances, member contributions, grants, reserves, SHU transfers, refunds, SHU distributions, current SHU, and closing equity.
+
+D. Cash Flow Statement: operating, investing, and financing activities, cash inflows, outflows, net cash flow, opening cash, and closing cash. Reconcile closing cash with relevant cash and bank accounts.
+
+E. Notes to Financial Statements (CALK): cooperative information, accounting basis and policies, cash, receivables, inventory, fixed assets, liabilities, equity, revenue, expenses, SHU, and additional disclosures. CALK must be editable and persistent.
+
+Support consolidated and individual business-unit reports, monthly/quarterly/annual periods, period comparisons, signatures, report dates, and Excel/PDF exports.
+
+Handle inter-unit transactions consistently and eliminate internal transactions where required to prevent double counting.
+
+**MODULE 13 – SHU Distribution**
+
+Manage current-year and undistributed previous-year SHU.
+
+Provide configurable allocation percentages for:
+- Reserve funds.
+- Member capital services.
+- Member business services.
+- Management funds.
+- Employee funds.
+- Education funds.
+- Social funds.
+- Regional development funds.
+- Other configurable allocations.
+
+Total allocation must equal exactly 100% before finalization.
+
+Calculate member SHU using configurable, transparent parameters based on member savings and business transactions.
+
+Never invent allocation formulas or cooperative policies. Display calculation details and the approved RAT basis.
+
+When approved, generate allocation journals, member SHU liabilities, fund allocations, and update financial statements.
+
+Manage full or partial payments, unpaid/partially paid/fully paid statuses, payment dates, references, histories, outstanding SHU liabilities, and fund disbursements.
+
+Prevent duplicate calculations and unauthorized modifications to finalized SHU.
+
+**MODULE 14 – Cooperative Financial Health Analysis**
+
+Provide five tabs:
+1. Dashboard.
+2. Financial Ratios.
+3. Business Unit Performance.
+4. Budget vs Actual.
+5. Diagnosis and Recommendations.
+
+Calculate liquidity, solvency, return on assets, return on equity, and efficiency ratios.
+
+Each ratio must display its formula, calculated value, measurement period, data source, interpretation, and condition indicator.
+
+Allow configurable evaluation thresholds based on the cooperative's adopted assessment guidelines. Never invent official standards or claim financial health without a valid basis.
+
+Analyze business-unit revenue, expenses, SHU, contribution, growth, and comparisons.
+
+Provide budget/target versus actual comparisons, variances, achievement percentages, and charts.
+
+Generate transparent rule-based recommendations for declining cash, increasing receivables, overdue savings, rising expenses, loss-making units, and budget deviations. Every recommendation must explain its underlying indicators.
+
+**MODULE 15 – Annual Members Meeting (RAT) Checklist**
+
+Provide automatic and manual readiness checks for:
+- Cooperative profile and member records.
+- Asset records and opening balances.
+- Complete and balanced journals.
+- Cash/bank reconciliation and stock opname.
+- Asset depreciation.
+- Operating results, balance sheet, equity changes, cash flow, and CALK.
+- SHU distribution.
+- Management and supervisor signatures.
+- Follow-up action plans.
+
+Display completed/pending tasks, completion percentages, RAT readiness status, and outstanding issues.
+
+Manage corrective actions with descriptions, responsibilities, deadlines, and completion statuses.
+
+Provide an accounting work calendar:
+
+- Daily: transaction recording, evidence storage, and cash checks.
+- Weekly: inventory and member record updates.
+- Monthly: closing, bank reconciliation, stock opname, mandatory savings collections, and financial reporting.
+- Quarterly: ratio analysis, unit performance, budget evaluation, and supervisory review.
+- Annually: financial statements, SHU calculations, required audits, RAT, and next-year budgets.
+
+**MODULE 16 – Data Import & Export**
+
+Support exports for complete workbooks, financial reports, member cards, overdue records, journals, CSV, Excel, PDF, and migration templates.
+
+Support imports in XLSX, XLS, and CSV. Explicitly reject unsupported formats such as XLSM or ODS if the selected libraries cannot process them.
+
+Provide an 11-sheet migration template:
+1. Profile.
+2. Accounts.
+3. Journals.
+4. Members.
+5. Member Mutations.
+6. Fixed Assets.
+7. Targets.
+8. RAPB.
+9. Business RAB.
+10. Projections.
+11. SHU Allocations.
+
+Include valid sample data and filling instructions.
+
+Before importing, preview cooperative identity, record counts, journal entries, journal details, members, member mutations, assets, targets, budgets, projections, SHU allocations, errors, and warnings.
+
+Validate file formats, columns, missing accounts, duplicate members, unbalanced journals, invalid amounts/dates, unknown business units, and incomplete relationships.
+
+Support authorized full replacement, journal-only import, member-list replacement where appropriate, and cancellation.
+
+All imports must use database transactions and generate import result reports.
+
+### 6. AUTHENTICATION & ROLE-BASED ACCESS CONTROL
+
+Implement secure login, logout, password changes, optional secure password recovery, user profiles, account status, user management, role management, module permissions, and protected routes.
+
+Initial roles:
+1. Super Admin.
+2. Cooperative Chairman.
+3. Treasurer.
+4. Secretary.
+5. Supervisor.
+6. Business Unit Manager.
+
+Permissions must be configurable and enforced on the backend, not merely by hiding navigation items.
+
+### 7. AUDIT LOG & SECURITY
+
+Record user identity, timestamp, module, action, affected object, and relevant before/after data.
+
+Mandatory security:
+- PDO prepared statements.
+- password_hash() and password_verify().
+- CSRF protection.
+- XSS output escaping.
+- Server-side validation.
+- Secure session configuration.
+- File access restrictions and upload validation.
+- Protected configuration files.
+- Login attempt limits.
+- Safe error handling without database information leaks.
+- Database backup and restoration.
+
+Never store plaintext passwords.
+
+### 8. DATABASE ARCHITECTURE
+
+Create a normalized relational MySQL database named:
+
+`melek_duit_koperasi`
+
+Include all required tables and supporting relationships for:
+
+- Users, roles, permissions, role_permissions, user_roles, activity_logs, login_attempts, password_resets.
+- Cooperative profiles, accounting periods, business units, settings.
+- Accounts, journals, journal details, document numbering, opening balances.
+- Members, member mutations, loans, installments, loan payments.
+- Targets, RAPB, RAB, business projections.
+- Transactions, transaction details, payments, inventory transactions.
+- Cash/bank reconciliation, stock opname, adjustments.
+- Fixed assets, depreciation, asset disposals.
+- CALK, SHU periods, allocations, member SHU, SHU payments.
+- RAT checklists, follow-up actions, accounting calendars.
+- Import logs, import errors, backup logs.
+
+Add supporting tables whenever required by business logic. Never place all data into one oversized table.
+
+Database rules:
+- Correct primary keys and foreign keys.
+- Appropriate indexes and unique constraints.
+- DECIMAL financial values.
+- Correct DATE/DATETIME types.
+- created_at and updated_at.
+- Consistent statuses.
+- Soft deletion where appropriate.
+- Strong referential integrity.
+
+Design the complete ERD and explain table relationships before implementation.
+
+### 9. CROSS-MODULE INTEGRATION
+
+All modules must share the same database and consistent business logic.
+
+Core workflow:
+
+Cooperative Profile → Business Units → COA → Members & Savings → Transactions → Automatic Journals → General Ledger → Trial Balance → Adjustments → Financial Statements → SHU → Financial Analysis → RAT.
+
+Mandatory integration rules:
+1. Every accounting-related transaction generates journals.
+2. Every journal contains debit and credit details.
+3. Total debit must equal total credit.
+4. General Ledger derives from journals.
+5. Trial Balance derives from ledger balances.
+6. Operating results derive from revenue and expense accounts.
+7. Balance sheets derive from assets, liabilities, and equity.
+8. Cash flows derive from relevant cash/bank transactions.
+9. Business-unit reports use correct unit attribution.
+10. Consolidated reports handle inter-unit transactions.
+11. Member mutations reconcile with accounting control accounts.
+12. SHU allocation updates appropriate accounts and liabilities.
+13. SHU payments reduce outstanding SHU liabilities.
+14. Depreciation generates journals and updates book values.
+15. Adjustments affect trial balances and financial reports.
+16. Accounting periods support controlled closing.
+17. Closed periods cannot be modified without authorization.
+18. Important changes must be audited.
+
+Never store financial report values as disconnected static numbers. Historical snapshots are permitted only when explicitly designed for archival purposes.
+
+### 10. ACCOUNTING RULES
+
+Implement consistent accounting principles, including normal balances, contra accounts, debit/credit logic, opening balances, adjusting and reversing journals, period closing, SHU transfers, reconciliation, depreciation, unit-level reporting, and consolidation.
+
+Never invent undefined accounting treatments or cooperative policies.
+
+Make configurable assumptions explicit, especially inventory valuation methods, SHU allocation formulas, financial health thresholds, and accounting policies.
+
+Document all selected assumptions.
+
+### 11. PROJECT STRUCTURE
+
+Use a professional modular structure:
+
+`app/` containing Controllers, Models, Services, Repositories, Middleware, Helpers, and Validators.
+
+`config/` containing application and database configurations.
+
+`database/` containing migrations, seeds, and complete SQL installation files.
+
+`public/` containing the front controller, CSS, JavaScript, images, and controlled uploads.
+
+`resources/views/` containing layouts, authentication, dashboard, and all 16 module views.
+
+`routes/` containing web routes.
+
+`storage/` containing logs, exports, backups, and temporary files.
+
+Also provide tests, vendor dependencies, `.env.example`, `.htaccess`, `composer.json`, and `README.md`.
+
+Keep controllers, models, services, views, configurations, and database responsibilities separated.
+
+### 12. REQUIRED TESTING
+
+Create functional, accounting, security, and integration tests.
+
+Test:
+- Authentication, sessions, login/logout, and permissions.
+- Member CRUD, all savings types, bulk payments, loans, installments, and overdue records.
+- Cash/credit sales, purchases, collections, loans, expenses, assets, transfers, manual journals, and opening balances.
+- Debit/credit equality, ledger accuracy, trial balance, balance-sheet equality, operating results, and cash flow.
+- Monthly depreciation, non-depreciable land, duplicate prevention, SHU allocations totaling 100%, member calculations, and payments.
+- Valid/invalid imports, unbalanced journals, duplicates, Excel/PDF exports, backup, and restoration.
+
+Perform end-to-end integration testing:
+
+Transaction Input → Automatic Journal → General Ledger → Trial Balance → Financial Statements → Dashboard.
+
+All figures must remain consistent throughout the application.
+
+Never claim completion without actual testing.
+
+### 13. DEVELOPMENT ROADMAP
+
+Develop sequentially through these 10 stages:
+
+**Stage 1 – Analysis & Design**
+Requirements analysis, module inventory, workflows, ERD, database design, folder architecture, and security planning.
+
+**Stage 2 – Database & Foundation**
+Complete SQL, PDO connection, application configuration, routing, MVC, authentication, permissions, and primary layout.
+
+**Stage 3 – Basic Modules**
+Dashboard, cooperative profile, business units, and COA.
+
+**Stage 4 – Members & Budgeting**
+Members, savings, loans, installments, overdue tracking, RAPB, RAB, and projections.
+
+**Stage 5 – Transactions & Accounting**
+Transaction recording, automatic/manual journals, general journals, general ledger, and trial balance.
+
+**Stage 6 – Reconciliation & Assets**
+Cash/bank reconciliation, stock opname, adjustments, fixed assets, and depreciation.
+
+**Stage 7 – Financial Reports & SHU**
+Operating results, balance sheet, equity changes, cash flow, CALK, SHU allocation, and payments.
+
+**Stage 8 – Analysis & RAT**
+Financial health, unit performance, budget comparisons, diagnosis, RAT checklist, follow-up actions, and accounting calendar.
+
+**Stage 9 – Import, Export & Security**
+Migration templates, data imports/exports, backup, restoration, audit logs, and security reviews.
+
+**Stage 10 – Testing & Completion**
+Full module testing, integration tests, accounting validation, bug fixes, optimization, installation documentation, and user documentation.
+
+### 14. AI CODING ASSISTANT RULES
+
+Strictly follow these requirements:
+
+- Never omit any of the 16 modules.
+- Never replace functionality with dummy interfaces.
+- Never create nonfunctional buttons or static financial data.
+- Never disconnect transactions from journals or journals from ledgers.
+- Never generate financial reports from unrelated hardcoded values.
+- Never create unrelational database structures.
+- Never place the entire application in one PHP file.
+- Never use insecure SQL queries or ignore validation.
+- Never bypass backend permissions.
+- Never casually delete financial history.
+- Never invent accounting formulas.
+- Never change existing table/column names without a documented migration.
+- Maintain one consistent database connection and clearly defined file locations.
+- Never provide incomplete code or instructions such as "continue yourself."
+
+Whenever generating code, provide:
+1. Filename and exact directory.
+2. Complete, copy-ready code.
+3. Brief explanation of its purpose.
+4. Relationships with other modules.
+5. Required SQL changes.
+6. Testing instructions.
+
+Split large outputs into complete sequential parts without cutting functions or files midway.
+
+### 15. STAGE DELIVERY REQUIREMENTS
+
+For each development stage, provide:
+1. Stage objectives.
+2. Created files and folders.
+3. Database structures.
+4. Complete implementation.
+5. Completed functionality.
+6. Execution instructions.
+7. Testing procedures.
+8. Actual test results.
+9. Remaining issues.
+10. Next-stage tasks.
+
+Do not advance until the current stage has been reviewed and approved.
+
+### 16. FINAL ACCEPTANCE CRITERIA
+
+The application is complete only when all 16 modules work, all data persists in MySQL, phpMyAdmin manages the database, authentication and permissions work, accounting transactions generate correct journals, ledgers and trial balances are accurate, financial statements are consistent, reconciliation works, depreciation is correct, SHU is properly allocated and paid, financial analysis uses actual data, RAT checklists work, imports/exports function, backup/restore is tested, the interface is responsive, and all major workflows pass testing.
+
+A visually completed interface does NOT mean the system is complete.
+
+### 17. INITIAL INSTRUCTION – START STAGE 1 ONLY
+
+Start immediately with **STAGE 1 – ANALYSIS & DESIGN**.
+
+Do NOT generate the entire application or begin coding implementation yet.
+
+First, analyze the complete requirements and produce:
+
+1. Complete inventory of all 16 modules and their subfeatures.
+2. Overall system workflow.
+3. Native PHP MVC application architecture.
+4. Complete ERD.
+5. Database table inventory and important columns.
+6. Table relationships and foreign keys.
+7. End-to-end transaction-to-financial-report workflow.
+8. User roles and permission matrix.
+9. Professional project folder structure.
+10. Complete testing plan.
+
+Verify that no required functionality has been omitted.
+
+**HIGHEST PRIORITIES: FUNCTIONAL COMPLETENESS, ACCOUNTING ACCURACY, DATABASE INTEGRITY, SECURITY, AND CROSS-MODULE INTEGRATION.**
+
+Build MELEK DUIT KOPERASI as a genuinely usable cooperative accounting and management system, NOT merely a visual prototype.

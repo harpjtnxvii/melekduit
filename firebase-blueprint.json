@@ -1,0 +1,618 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Authenticated officer user profile and active cooperative selection.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string" },
+        "email": { "type": "string" },
+        "displayName": { "type": "string" },
+        "activeCoopId": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "email", "displayName", "createdAt", "updatedAt"]
+    },
+    "Cooperative": {
+      "title": "Cooperative",
+      "description": "Cooperative legal identity, governance roster, and global accounting policies.",
+      "type": "object",
+      "properties": {
+        "ownerUid": { "type": "string" },
+        "staffUids": { "type": "array" },
+        "name": { "type": "string" },
+        "legalNo": { "type": "string" },
+        "address": { "type": "string" },
+        "phone": { "type": "string" },
+        "email": { "type": "string" },
+        "chairmanName": { "type": "string" },
+        "treasurerName": { "type": "string" },
+        "secretaryName": { "type": "string" },
+        "supervisorName": { "type": "string" },
+        "logoUri": { "type": "string" },
+        "startDate": { "type": "string" },
+        "defaultPrincipalSavings": { "type": "integer" },
+        "defaultMandatorySavings": { "type": "integer" },
+        "monthlyDueDay": { "type": "integer" },
+        "minLiquidityPct": { "type": "integer" },
+        "minRoaPct": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerUid", "staffUids", "name", "startDate", "defaultPrincipalSavings", "defaultMandatorySavings", "monthlyDueDay", "createdAt", "updatedAt"]
+    },
+    "StaffMembership": {
+      "title": "StaffMembership",
+      "description": "RBAC role assignment for an officer inside a cooperative.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string" },
+        "coopId": { "type": "string" },
+        "staffUids": { "type": "array" },
+        "email": { "type": "string" },
+        "displayName": { "type": "string" },
+        "role": { "type": "string", "enum": ["SUPER_ADMIN", "CHAIRMAN", "TREASURER", "SECRETARY", "SUPERVISOR", "UNIT_MANAGER"] },
+        "assignedUnitIds": { "type": "array" },
+        "status": { "type": "string", "enum": ["ACTIVE", "SUSPENDED"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "coopId", "staffUids", "email", "displayName", "role", "status", "createdAt", "updatedAt"]
+    },
+    "AccountingPeriod": {
+      "title": "AccountingPeriod",
+      "description": "Fiscal accounting period with controlled OPEN/CLOSED locking.",
+      "type": "object",
+      "properties": {
+        "coopId": { "type": "string" },
+        "staffUids": { "type": "array" },
+        "name": { "type": "string" },
+        "year": { "type": "integer" },
+        "startDate": { "type": "string" },
+        "endDate": { "type": "string" },
+        "status": { "type": "string", "enum": ["OPEN", "CLOSED"] },
+        "closedByUid": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["coopId", "staffUids", "name", "year", "startDate", "endDate", "status", "createdAt", "updatedAt"]
+    },
+    "BusinessUnit": {
+      "title": "BusinessUnit",
+      "description": "Configurable cooperative business unit.",
+      "type": "object",
+      "properties": {
+        "coopId": { "type": "string" },
+        "staffUids": { "type": "array" },
+        "code": { "type": "string" },
+        "name": { "type": "string" },
+        "description": { "type": "string" },
+        "managerName": { "type": "string" },
+        "operatingDate": { "type": "string" },
+        "status": { "type": "string", "enum": ["ACTIVE", "INACTIVE"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["coopId", "staffUids", "code", "name", "status", "createdAt", "updatedAt"]
+    },
+    "BankAccount": {
+      "title": "BankAccount",
+      "description": "Cooperative cash or bank account linked to a COA ledger account.",
+      "type": "object",
+      "properties": {
+        "coopId": { "type": "string" },
+        "staffUids": { "type": "array" },
+        "bankName": { "type": "string" },
+        "accountNumber": { "type": "string" },
+        "holderName": { "type": "string" },
+        "linkedAccountId": { "type": "string" },
+        "openingBalance": { "type": "integer" },
+        "cashAccount": { "type": "boolean" },
+        "status": { "type": "string", "enum": ["ACTIVE", "INACTIVE"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["coopId", "staffUids", "bankName", "linkedAccountId", "openingBalance", "cashAccount", "status", "createdAt", "updatedAt"]
+    },
+    "Account": {
+      "title": "Account",
+      "description": "Chart of Accounts entry.",
+      "type": "object",
+      "properties": {
+        "coopId": { "type": "string" },
+        "staffUids": { "type": "array" },
+        "code": { "type": "string" },
+        "name": { "type": "string" },
+        "category": { "type": "string", "enum": ["ASSET", "LIABILITY", "EQUITY", "REVENUE", "EXPENSE"] },
+        "subcategory": { "type": "string" },
+        "unitId": { "type": "string" },
+        "role": { "type": "string" },
+        "normalBalance": { "type": "string", "enum": ["DEBIT", "CREDIT"] },
+        "contraAccount": { "type": "boolean" },
+        "status": { "type": "string", "enum": ["ACTIVE", "INACTIVE"] },
+        "description": { "type": "string" },
+        "usedInJournal": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["coopId", "staffUids", "code", "name", "category", "normalBalance", "contraAccount", "status", "usedInJournal", "createdAt", "updatedAt"]
+    },
+    "Member": {
+      "title": "Member",
+      "description": "Cooperative member master record and savings summary.",
+      "type": "object",
+      "properties": {
+        "coopId": { "type": "string" },
+        "staffUids": { "type": "array" },
+        "memberNo": { "type": "string" },
+        "fullName": { "type": "string" },
+        "phone": { "type": "string" },
+        "address": { "type": "string" },
+        "joinDate": { "type": "string" },
+        "status": { "type": "string", "enum": ["ACTIVE", "INACTIVE", "WITHDRAWN"] },
+        "principalBalance": { "type": "integer" },
+        "mandatoryBalance": { "type": "integer" },
+        "voluntaryBalance": { "type": "integer" },
+        "outstandingLoan": { "type": "integer" },
+        "exemptMandatory": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["coopId", "staffUids", "memberNo", "fullName", "joinDate", "status", "principalBalance", "mandatoryBalance", "voluntaryBalance", "outstandingLoan", "exemptMandatory", "createdAt", "updatedAt"]
+    },
+    "SavingsMutation": {
+      "title": "SavingsMutation",
+      "description": "Member savings deposit or withdrawal mutation.",
+      "type": "object",
+      "properties": {
+        "coopId": { "type": "string" },
+        "staffUids": { "type": "array" },
+        "memberId": { "type": "string" },
+        "memberName": { "type": "string" },
+        "savingsType": { "type": "string", "enum": ["PRINCIPAL", "MANDATORY", "VOLUNTARY"] },
+        "direction": { "type": "string", "enum": ["DEPOSIT", "WITHDRAWAL"] },
+        "amount": { "type": "integer" },
+        "mutationDate": { "type": "string" },
+        "billingMonth": { "type": "string" },
+        "referenceNo": { "type": "string" },
+        "journalId": { "type": "string" },
+        "notes": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["coopId", "staffUids", "memberId", "memberName", "savingsType", "direction", "amount", "mutationDate", "referenceNo", "journalId", "createdAt", "updatedAt"]
+    },
+    "MemberLoan": {
+      "title": "MemberLoan",
+      "description": "Member loan contract with separated principal and interest tracking.",
+      "type": "object",
+      "properties": {
+        "coopId": { "type": "string" },
+        "staffUids": { "type": "array" },
+        "memberId": { "type": "string" },
+        "memberName": { "type": "string" },
+        "loanNo": { "type": "string" },
+        "unitId": { "type": "string" },
+        "disbursementDate": { "type": "string" },
+        "dueDate": { "type": "string" },
+        "principalAmount": { "type": "integer" },
+        "interestRatePct": { "type": "number" },
+        "termMonths": { "type": "integer" },
+        "principalPaid": { "type": "integer" },
+        "interestPaid": { "type": "integer" },
+        "status": { "type": "string", "enum": ["ACTIVE", "PAID_OFF", "OVERDUE", "WRITTEN_OFF"] },
+        "journalId": { "type": "string" },
+        "notes": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["coopId", "staffUids", "memberId", "memberName", "loanNo", "disbursementDate", "dueDate", "principalAmount", "interestRatePct", "termMonths", "principalPaid", "interestPaid", "status", "journalId", "createdAt", "updatedAt"]
+    },
+    "LoanPayment": {
+      "title": "LoanPayment",
+      "description": "Loan installment payment splitting principal, interest, and penalty.",
+      "type": "object",
+      "properties": {
+        "coopId": { "type": "string" },
+        "staffUids": { "type": "array" },
+        "loanId": { "type": "string" },
+        "memberId": { "type": "string" },
+        "paymentDate": { "type": "string" },
+        "principalPaid": { "type": "integer" },
+        "interestPaid": { "type": "integer" },
+        "penaltyPaid": { "type": "integer" },
+        "referenceNo": { "type": "string" },
+        "journalId": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["coopId", "staffUids", "loanId", "memberId", "paymentDate", "principalPaid", "interestPaid", "penaltyPaid", "referenceNo", "journalId", "createdAt", "updatedAt"]
+    },
+    "BudgetItem": {
+      "title": "BudgetItem",
+      "description": "Targets, RAPB, Business RAB, and financial projections.",
+      "type": "object",
+      "properties": {
+        "coopId": { "type": "string" },
+        "staffUids": { "type": "array" },
+        "kind": { "type": "string", "enum": ["TARGET", "RAPB", "RAB", "PROJECTION"] },
+        "periodYear": { "type": "integer" },
+        "unitId": { "type": "string" },
+        "accountId": { "type": "string" },
+        "title": { "type": "string" },
+        "category": { "type": "string" },
+        "quantity": { "type": "integer" },
+        "unitLabel": { "type": "string" },
+        "unitPrice": { "type": "integer" },
+        "plannedAmount": { "type": "integer" },
+        "growthRatePct": { "type": "number" },
+        "fundingSource": { "type": "string" },
+        "notes": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["coopId", "staffUids", "kind", "periodYear", "title", "plannedAmount", "createdAt", "updatedAt"]
+    },
+    "CoopTransaction": {
+      "title": "CoopTransaction",
+      "description": "Operational cooperative transaction atomically linked to an accounting journal.",
+      "type": "object",
+      "properties": {
+        "coopId": { "type": "string" },
+        "staffUids": { "type": "array" },
+        "txNo": { "type": "string" },
+        "category": { "type": "string", "enum": ["REVENUE", "PURCHASE", "LOAN", "SAVINGS", "EXPENSE", "FIXED_ASSET", "EXTERNAL_FUNDING", "CASH_BANK_SHU", "MANUAL_JOURNAL", "OPENING_BALANCE"] },
+        "subType": { "type": "string" },
+        "txDate": { "type": "string" },
+        "periodId": { "type": "string" },
+        "unitId": { "type": "string" },
+        "memberId": { "type": "string" },
+        "amount": { "type": "integer" },
+        "journalId": { "type": "string" },
+        "referenceNo": { "type": "string" },
+        "description": { "type": "string" },
+        "createdByUid": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["coopId", "staffUids", "txNo", "category", "subType", "txDate", "periodId", "amount", "journalId", "description", "createdByUid", "createdAt", "updatedAt"]
+    },
+    "JournalEntry": {
+      "title": "JournalEntry",
+      "description": "Balanced double-entry accounting journal with bounded line items.",
+      "type": "object",
+      "properties": {
+        "coopId": { "type": "string" },
+        "staffUids": { "type": "array" },
+        "journalNo": { "type": "string" },
+        "journalType": { "type": "string", "enum": ["JU", "AJ", "SA", "JK"] },
+        "entryDate": { "type": "string" },
+        "periodId": { "type": "string" },
+        "unitId": { "type": "string" },
+        "referenceNo": { "type": "string" },
+        "description": { "type": "string" },
+        "totalDebit": { "type": "integer" },
+        "totalCredit": { "type": "integer" },
+        "status": { "type": "string", "enum": ["POSTED", "REVERSED"] },
+        "reversedByJournalId": { "type": "string" },
+        "reversesJournalId": { "type": "string" },
+        "lines": { "type": "array" },
+        "createdByUid": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["coopId", "staffUids", "journalNo", "journalType", "entryDate", "periodId", "description", "totalDebit", "totalCredit", "status", "lines", "createdByUid", "createdAt", "updatedAt"]
+    },
+    "ReconciliationRecord": {
+      "title": "ReconciliationRecord",
+      "description": "Cash reconciliation, bank reconciliation, stock opname, and accounting adjustments.",
+      "type": "object",
+      "properties": {
+        "coopId": { "type": "string" },
+        "staffUids": { "type": "array" },
+        "reconType": { "type": "string", "enum": ["CASH", "BANK", "STOCK_OPNAME", "ADJUSTMENT"] },
+        "reconDate": { "type": "string" },
+        "unitId": { "type": "string" },
+        "accountId": { "type": "string" },
+        "bankAccountId": { "type": "string" },
+        "bookBalance": { "type": "integer" },
+        "physicalOrStatementBalance": { "type": "integer" },
+        "difference": { "type": "integer" },
+        "officerName": { "type": "string" },
+        "notes": { "type": "string" },
+        "adjustmentJournalId": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["coopId", "staffUids", "reconType", "reconDate", "accountId", "bookBalance", "physicalOrStatementBalance", "difference", "officerName", "createdAt", "updatedAt"]
+    },
+    "FixedAsset": {
+      "title": "FixedAsset",
+      "description": "Fixed asset register with straight-line depreciation tracking.",
+      "type": "object",
+      "properties": {
+        "coopId": { "type": "string" },
+        "staffUids": { "type": "array" },
+        "assetCode": { "type": "string" },
+        "name": { "type": "string" },
+        "category": { "type": "string", "enum": ["EQUIPMENT", "VEHICLE", "BUILDING", "WAREHOUSE", "MACHINERY", "REFRIGERATION", "LAND", "OTHER"] },
+        "unitId": { "type": "string" },
+        "assetAccountId": { "type": "string" },
+        "depExpenseAccountId": { "type": "string" },
+        "accumDepAccountId": { "type": "string" },
+        "acquisitionDate": { "type": "string" },
+        "depreciationStartDate": { "type": "string" },
+        "acquisitionCost": { "type": "integer" },
+        "residualValue": { "type": "integer" },
+        "usefulLifeMonths": { "type": "integer" },
+        "openingAccumDep": { "type": "integer" },
+        "accumulatedDep": { "type": "integer" },
+        "lastDepMonth": { "type": "string" },
+        "status": { "type": "string", "enum": ["ACTIVE", "DISPOSED"] },
+        "disposalDate": { "type": "string" },
+        "disposalProceeds": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["coopId", "staffUids", "assetCode", "name", "category", "acquisitionDate", "acquisitionCost", "residualValue", "usefulLifeMonths", "openingAccumDep", "accumulatedDep", "status", "createdAt", "updatedAt"]
+    },
+    "CalkNote": {
+      "title": "CalkNote",
+      "description": "Editable Notes to Financial Statements (CALK).",
+      "type": "object",
+      "properties": {
+        "coopId": { "type": "string" },
+        "staffUids": { "type": "array" },
+        "sectionKey": { "type": "string" },
+        "title": { "type": "string" },
+        "content": { "type": "string" },
+        "sortOrder": { "type": "integer" },
+        "updatedByUid": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["coopId", "staffUids", "sectionKey", "title", "content", "sortOrder", "updatedByUid", "createdAt", "updatedAt"]
+    },
+    "ShuPeriod": {
+      "title": "ShuPeriod",
+      "description": "SHU distribution configuration, 100% allocation percentages, and approval lock.",
+      "type": "object",
+      "properties": {
+        "coopId": { "type": "string" },
+        "staffUids": { "type": "array" },
+        "periodId": { "type": "string" },
+        "periodYear": { "type": "integer" },
+        "netShu": { "type": "integer" },
+        "ratBasis": { "type": "string" },
+        "status": { "type": "string", "enum": ["DRAFT", "APPROVED", "DISTRIBUTED"] },
+        "allocationJournalId": { "type": "string" },
+        "allocations": { "type": "array" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["coopId", "staffUids", "periodId", "periodYear", "netShu", "ratBasis", "status", "allocations", "createdAt", "updatedAt"]
+    },
+    "MemberShuShare": {
+      "title": "MemberShuShare",
+      "description": "Calculated SHU entitlement and payout status for a cooperative member.",
+      "type": "object",
+      "properties": {
+        "coopId": { "type": "string" },
+        "staffUids": { "type": "array" },
+        "shuId": { "type": "string" },
+        "memberId": { "type": "string" },
+        "memberName": { "type": "string" },
+        "savingsContribution": { "type": "integer" },
+        "businessContribution": { "type": "integer" },
+        "capitalShu": { "type": "integer" },
+        "businessShu": { "type": "integer" },
+        "totalShu": { "type": "integer" },
+        "paidAmount": { "type": "integer" },
+        "status": { "type": "string", "enum": ["UNPAID", "PARTIAL", "PAID"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["coopId", "staffUids", "shuId", "memberId", "memberName", "capitalShu", "businessShu", "totalShu", "paidAmount", "status", "createdAt", "updatedAt"]
+    },
+    "ShuPayment": {
+      "title": "ShuPayment",
+      "description": "SHU disbursement record to a member or allocation fund.",
+      "type": "object",
+      "properties": {
+        "coopId": { "type": "string" },
+        "staffUids": { "type": "array" },
+        "shuId": { "type": "string" },
+        "targetType": { "type": "string", "enum": ["MEMBER", "FUND"] },
+        "targetId": { "type": "string" },
+        "targetName": { "type": "string" },
+        "amount": { "type": "integer" },
+        "paymentDate": { "type": "string" },
+        "referenceNo": { "type": "string" },
+        "journalId": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["coopId", "staffUids", "shuId", "targetType", "targetId", "targetName", "amount", "paymentDate", "referenceNo", "journalId", "createdAt", "updatedAt"]
+    },
+    "RatChecklistItem": {
+      "title": "RatChecklistItem",
+      "description": "RAT readiness checklist and corrective action item.",
+      "type": "object",
+      "properties": {
+        "coopId": { "type": "string" },
+        "staffUids": { "type": "array" },
+        "periodYear": { "type": "integer" },
+        "code": { "type": "string" },
+        "title": { "type": "string" },
+        "category": { "type": "string" },
+        "autoCheckKey": { "type": "string" },
+        "completed": { "type": "boolean" },
+        "assignedRole": { "type": "string" },
+        "deadline": { "type": "string" },
+        "notes": { "type": "string" },
+        "signedOffBy": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["coopId", "staffUids", "periodYear", "code", "title", "category", "completed", "createdAt", "updatedAt"]
+    },
+    "CalendarTask": {
+      "title": "CalendarTask",
+      "description": "Cooperative accounting work calendar task.",
+      "type": "object",
+      "properties": {
+        "coopId": { "type": "string" },
+        "staffUids": { "type": "array" },
+        "frequency": { "type": "string", "enum": ["DAILY", "WEEKLY", "MONTHLY", "QUARTERLY", "ANNUAL"] },
+        "title": { "type": "string" },
+        "description": { "type": "string" },
+        "assignedRole": { "type": "string" },
+        "dueDate": { "type": "string" },
+        "completed": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["coopId", "staffUids", "frequency", "title", "completed", "createdAt", "updatedAt"]
+    },
+    "ImportLog": {
+      "title": "ImportLog",
+      "description": "Migration import and backup/restore execution history.",
+      "type": "object",
+      "properties": {
+        "coopId": { "type": "string" },
+        "staffUids": { "type": "array" },
+        "fileName": { "type": "string" },
+        "format": { "type": "string" },
+        "mode": { "type": "string" },
+        "importedCounts": { "type": "string" },
+        "errorCount": { "type": "integer" },
+        "warningCount": { "type": "integer" },
+        "status": { "type": "string", "enum": ["SUCCESS", "FAILED", "CANCELLED"] },
+        "actorUid": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["coopId", "staffUids", "fileName", "format", "mode", "errorCount", "warningCount", "status", "actorUid", "createdAt", "updatedAt"]
+    },
+    "AuditLog": {
+      "title": "AuditLog",
+      "description": "Immutable security and accounting audit trail.",
+      "type": "object",
+      "properties": {
+        "coopId": { "type": "string" },
+        "staffUids": { "type": "array" },
+        "actorUid": { "type": "string" },
+        "actorEmail": { "type": "string" },
+        "actorRole": { "type": "string" },
+        "module": { "type": "string" },
+        "action": { "type": "string" },
+        "targetType": { "type": "string" },
+        "targetId": { "type": "string" },
+        "summary": { "type": "string" },
+        "beforeSummary": { "type": "string" },
+        "afterSummary": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["coopId", "staffUids", "actorUid", "actorEmail", "actorRole", "module", "action", "targetType", "targetId", "summary", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "User profile document owned by userId."
+    },
+    "/cooperatives/{coopId}": {
+      "schema": { "$ref": "#/entities/Cooperative" },
+      "description": "Root cooperative workspace document."
+    },
+    "/cooperatives/{coopId}/memberships/{memberUid}": {
+      "schema": { "$ref": "#/entities/StaffMembership" },
+      "description": "Officer RBAC membership document inside cooperative."
+    },
+    "/cooperatives/{coopId}/periods/{periodId}": {
+      "schema": { "$ref": "#/entities/AccountingPeriod" },
+      "description": "Accounting periods for cooperative."
+    },
+    "/cooperatives/{coopId}/business_units/{unitId}": {
+      "schema": { "$ref": "#/entities/BusinessUnit" },
+      "description": "Eight configurable cooperative business units."
+    },
+    "/cooperatives/{coopId}/bank_accounts/{bankId}": {
+      "schema": { "$ref": "#/entities/BankAccount" },
+      "description": "Cooperative cash and bank accounts."
+    },
+    "/cooperatives/{coopId}/accounts/{accountId}": {
+      "schema": { "$ref": "#/entities/Account" },
+      "description": "Chart of Accounts (COA)."
+    },
+    "/cooperatives/{coopId}/members/{memberId}": {
+      "schema": { "$ref": "#/entities/Member" },
+      "description": "Cooperative members."
+    },
+    "/cooperatives/{coopId}/savings_mutations/{mutationId}": {
+      "schema": { "$ref": "#/entities/SavingsMutation" },
+      "description": "Member savings deposits and withdrawals."
+    },
+    "/cooperatives/{coopId}/loans/{loanId}": {
+      "schema": { "$ref": "#/entities/MemberLoan" },
+      "description": "Member loan contracts."
+    },
+    "/cooperatives/{coopId}/loan_payments/{paymentId}": {
+      "schema": { "$ref": "#/entities/LoanPayment" },
+      "description": "Loan installment payments."
+    },
+    "/cooperatives/{coopId}/budgets/{budgetId}": {
+      "schema": { "$ref": "#/entities/BudgetItem" },
+      "description": "Planning targets, RAPB, RAB, and projections."
+    },
+    "/cooperatives/{coopId}/transactions/{txId}": {
+      "schema": { "$ref": "#/entities/CoopTransaction" },
+      "description": "Operational cooperative transactions."
+    },
+    "/cooperatives/{coopId}/journals/{journalId}": {
+      "schema": { "$ref": "#/entities/JournalEntry" },
+      "description": "Double-entry accounting journals."
+    },
+    "/cooperatives/{coopId}/reconciliations/{reconId}": {
+      "schema": { "$ref": "#/entities/ReconciliationRecord" },
+      "description": "Cash/bank reconciliations, stock opname, and adjustments."
+    },
+    "/cooperatives/{coopId}/fixed_assets/{assetId}": {
+      "schema": { "$ref": "#/entities/FixedAsset" },
+      "description": "Fixed assets register."
+    },
+    "/cooperatives/{coopId}/calk_notes/{noteId}": {
+      "schema": { "$ref": "#/entities/CalkNote" },
+      "description": "Notes to financial statements (CALK)."
+    },
+    "/cooperatives/{coopId}/shu_periods/{shuId}": {
+      "schema": { "$ref": "#/entities/ShuPeriod" },
+      "description": "SHU distribution periods and rules."
+    },
+    "/cooperatives/{coopId}/member_shu/{shareId}": {
+      "schema": { "$ref": "#/entities/MemberShuShare" },
+      "description": "Member SHU entitlements."
+    },
+    "/cooperatives/{coopId}/shu_payments/{paymentId}": {
+      "schema": { "$ref": "#/entities/ShuPayment" },
+      "description": "SHU disbursements."
+    },
+    "/cooperatives/{coopId}/rat_checklists/{itemId}": {
+      "schema": { "$ref": "#/entities/RatChecklistItem" },
+      "description": "RAT readiness checklist items."
+    },
+    "/cooperatives/{coopId}/calendar_tasks/{taskId}": {
+      "schema": { "$ref": "#/entities/CalendarTask" },
+      "description": "Accounting work calendar tasks."
+    },
+    "/cooperatives/{coopId}/import_logs/{logId}": {
+      "schema": { "$ref": "#/entities/ImportLog" },
+      "description": "Import and backup execution logs."
+    },
+    "/cooperatives/{coopId}/audit_logs/{auditId}": {
+      "schema": { "$ref": "#/entities/AuditLog" },
+      "description": "Immutable cooperative audit trail."
+    }
+  }
+}

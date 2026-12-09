@@ -1,0 +1,644 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidTimestamp(ts) {
+      return ts is timestamp && ts <= request.time;
+    }
+
+    function isValidStaffList(listVal) {
+      return listVal is list &&
+             listVal.size() >= 1 &&
+             listVal.size() <= 20 &&
+             listVal[0] is string;
+    }
+
+    function hasValidBaseCoopFields(data, coopId) {
+      return data.coopId == coopId &&
+             isValidStaffList(data.staffUids) &&
+             request.auth.uid in data.staffUids &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function membershipPath(coopId, uid) {
+      return /databases/$(database)/documents/cooperatives/$(coopId)/memberships/$(uid);
+    }
+
+    function isActiveMember(coopId) {
+      return isSignedIn() &&
+             exists(membershipPath(coopId, request.auth.uid)) &&
+             get(membershipPath(coopId, request.auth.uid)).data.status == 'ACTIVE';
+    }
+
+    function roleOf(coopId) {
+      return get(membershipPath(coopId, request.auth.uid)).data.role;
+    }
+
+    function isCoopAdmin(coopId) {
+      return isActiveMember(coopId) && roleOf(coopId) in ['SUPER_ADMIN', 'CHAIRMAN'];
+    }
+
+    function canManageAccounting(coopId) {
+      return isActiveMember(coopId) && roleOf(coopId) in ['SUPER_ADMIN', 'CHAIRMAN', 'TREASURER'];
+    }
+
+    function canManageMembers(coopId) {
+      return isActiveMember(coopId) && roleOf(coopId) in ['SUPER_ADMIN', 'CHAIRMAN', 'TREASURER', 'SECRETARY'];
+    }
+
+    function canRecordUnitOps(coopId) {
+      return isActiveMember(coopId) && roleOf(coopId) in ['SUPER_ADMIN', 'CHAIRMAN', 'TREASURER', 'SECRETARY', 'UNIT_MANAGER'];
+    }
+
+    function canManageGovernance(coopId) {
+      return isActiveMember(coopId) && roleOf(coopId) in ['SUPER_ADMIN', 'CHAIRMAN', 'TREASURER', 'SECRETARY', 'SUPERVISOR'];
+    }
+
+    // --- 1. Users ---
+    function isValidUserProfile(data) {
+      return data.uid is string && data.uid == request.auth.uid &&
+             data.email is string && data.email.size() >= 3 && data.email.size() <= 200 &&
+             data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 120 &&
+             (!('activeCoopId' in data) || data.activeCoopId == null || (data.activeCoopId is string && data.activeCoopId.size() <= 128)) &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    match /users/{userId} {
+      allow get, list: if isSignedIn() && request.auth.uid == userId;
+      allow create: if isSignedIn() &&
+                       isValidId(userId) &&
+                       request.auth.uid == userId &&
+                       incoming().keys().hasAll(['uid', 'email', 'displayName', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['uid', 'email', 'displayName', 'activeCoopId', 'createdAt', 'updatedAt']) &&
+                       isValidUserProfile(incoming());
+      allow update: if isSignedIn() &&
+                       isValidId(userId) &&
+                       request.auth.uid == userId &&
+                       incoming().uid == existing().uid &&
+                       incoming().createdAt == existing().createdAt &&
+                       isValidUserProfile(incoming()) &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['email', 'displayName', 'activeCoopId', 'updatedAt']);
+      allow delete: if false;
+    }
+
+    // --- 2. Cooperatives ---
+    function isValidCooperative(data) {
+      return data.ownerUid is string && data.ownerUid.size() >= 1 && data.ownerUid.size() <= 128 &&
+             isValidStaffList(data.staffUids) &&
+             data.name is string && data.name.size() >= 2 && data.name.size() <= 160 &&
+             (!('legalNo' in data) || (data.legalNo is string && data.legalNo.size() <= 100)) &&
+             (!('address' in data) || (data.address is string && data.address.size() <= 300)) &&
+             (!('phone' in data) || (data.phone is string && data.phone.size() <= 40)) &&
+             (!('email' in data) || (data.email is string && data.email.size() <= 160)) &&
+             (!('chairmanName' in data) || (data.chairmanName is string && data.chairmanName.size() <= 120)) &&
+             (!('treasurerName' in data) || (data.treasurerName is string && data.treasurerName.size() <= 120)) &&
+             (!('secretaryName' in data) || (data.secretaryName is string && data.secretaryName.size() <= 120)) &&
+             (!('supervisorName' in data) || (data.supervisorName is string && data.supervisorName.size() <= 120)) &&
+             (!('logoUri' in data) || (data.logoUri is string && data.logoUri.size() <= 500)) &&
+             data.startDate is string && data.startDate.size() >= 8 && data.startDate.size() <= 20 &&
+             data.defaultPrincipalSavings is int && data.defaultPrincipalSavings >= 0 &&
+             data.defaultMandatorySavings is int && data.defaultMandatorySavings >= 0 &&
+             data.monthlyDueDay is int && data.monthlyDueDay >= 1 && data.monthlyDueDay <= 28 &&
+             (!('minLiquidityPct' in data) || (data.minLiquidityPct is int && data.minLiquidityPct >= 0 && data.minLiquidityPct <= 1000)) &&
+             (!('minRoaPct' in data) || (data.minRoaPct is int && data.minRoaPct >= 0 && data.minRoaPct <= 500)) &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    match /cooperatives/{coopId} {
+      allow list: if isSignedIn() && request.auth.uid in resource.data.staffUids;
+      allow get: if isSignedIn() && isValidId(coopId) && (request.auth.uid in resource.data.staffUids || isActiveMember(coopId));
+      allow create: if isSignedIn() &&
+                       isValidId(coopId) &&
+                       incoming().ownerUid == request.auth.uid &&
+                       request.auth.uid in incoming().staffUids &&
+                       incoming().keys().hasAll(['ownerUid', 'staffUids', 'name', 'startDate', 'defaultPrincipalSavings', 'defaultMandatorySavings', 'monthlyDueDay', 'createdAt', 'updatedAt']) &&
+                       isValidCooperative(incoming());
+      allow update: if isSignedIn() &&
+                       isValidId(coopId) &&
+                       isCoopAdmin(coopId) &&
+                       incoming().ownerUid == existing().ownerUid &&
+                       incoming().createdAt == existing().createdAt &&
+                       isValidCooperative(incoming());
+      allow delete: if false;
+
+      // --- 2a. Staff Memberships (RBAC) ---
+      function isValidMembership(data) {
+        return data.uid is string && data.uid.size() >= 1 && data.uid.size() <= 128 &&
+               hasValidBaseCoopFields(data, coopId) &&
+               data.email is string && data.email.size() >= 3 && data.email.size() <= 200 &&
+               data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 120 &&
+               data.role in ['SUPER_ADMIN', 'CHAIRMAN', 'TREASURER', 'SECRETARY', 'SUPERVISOR', 'UNIT_MANAGER'] &&
+               (!('assignedUnitIds' in data) || (data.assignedUnitIds is list && data.assignedUnitIds.size() <= 8)) &&
+               data.status in ['ACTIVE', 'SUSPENDED'];
+      }
+
+      match /memberships/{memberUid} {
+        allow list: if isSignedIn() && request.auth.uid in resource.data.staffUids;
+        allow get: if isSignedIn() && isValidId(memberUid) && (request.auth.uid == memberUid || isActiveMember(coopId));
+        allow create: if isSignedIn() &&
+                         isValidId(memberUid) &&
+                         isValidMembership(incoming()) &&
+                         incoming().uid == memberUid &&
+                         (
+                           (memberUid == request.auth.uid && incoming().role == 'SUPER_ADMIN' && incoming().status == 'ACTIVE' &&
+                            getAfter(/databases/$(database)/documents/cooperatives/$(coopId)).data.ownerUid == request.auth.uid) ||
+                           isCoopAdmin(coopId)
+                         );
+        allow update: if isSignedIn() &&
+                         isValidId(memberUid) &&
+                         isCoopAdmin(coopId) &&
+                         incoming().uid == existing().uid &&
+                         incoming().coopId == existing().coopId &&
+                         incoming().createdAt == existing().createdAt &&
+                         isValidMembership(incoming());
+        allow delete: if isSignedIn() && isValidId(memberUid) && isCoopAdmin(coopId) && memberUid != request.auth.uid;
+      }
+
+      // --- 2b. Accounting Periods ---
+      function isValidPeriod(data) {
+        return hasValidBaseCoopFields(data, coopId) &&
+               data.name is string && data.name.size() >= 2 && data.name.size() <= 60 &&
+               data.year is int && data.year >= 2000 && data.year <= 2100 &&
+               data.startDate is string && data.startDate.size() >= 8 && data.startDate.size() <= 20 &&
+               data.endDate is string && data.endDate.size() >= 8 && data.endDate.size() <= 20 &&
+               data.status in ['OPEN', 'CLOSED'] &&
+               (!('closedByUid' in data) || (data.closedByUid is string && data.closedByUid.size() <= 128));
+      }
+
+      match /periods/{periodId} {
+        allow list: if isSignedIn() && request.auth.uid in resource.data.staffUids;
+        allow get: if isSignedIn() && isValidId(periodId) && isActiveMember(coopId);
+        allow create: if isSignedIn() && isValidId(periodId) && isValidPeriod(incoming()) && canManageAccounting(coopId);
+        allow update: if isSignedIn() && isValidId(periodId) && isValidPeriod(incoming()) && isCoopAdmin(coopId) &&
+                         incoming().coopId == existing().coopId && incoming().createdAt == existing().createdAt;
+        allow delete: if false;
+      }
+
+      // --- 2c. Business Units ---
+      function isValidBusinessUnit(data) {
+        return hasValidBaseCoopFields(data, coopId) &&
+               data.code is string && data.code.size() >= 2 && data.code.size() <= 32 &&
+               data.name is string && data.name.size() >= 2 && data.name.size() <= 120 &&
+               (!('description' in data) || (data.description is string && data.description.size() <= 300)) &&
+               (!('managerName' in data) || (data.managerName is string && data.managerName.size() <= 120)) &&
+               (!('operatingDate' in data) || (data.operatingDate is string && data.operatingDate.size() <= 20)) &&
+               data.status in ['ACTIVE', 'INACTIVE'];
+      }
+
+      match /business_units/{unitId} {
+        allow list: if isSignedIn() && request.auth.uid in resource.data.staffUids;
+        allow get: if isSignedIn() && isValidId(unitId) && isActiveMember(coopId);
+        allow create, update: if isSignedIn() && isValidId(unitId) && isValidBusinessUnit(incoming()) && isCoopAdmin(coopId);
+        allow delete: if false;
+      }
+
+      // --- 2d. Bank & Cash Accounts ---
+      function isValidBankAccount(data) {
+        return hasValidBaseCoopFields(data, coopId) &&
+               data.bankName is string && data.bankName.size() >= 2 && data.bankName.size() <= 120 &&
+               (!('accountNumber' in data) || (data.accountNumber is string && data.accountNumber.size() <= 60)) &&
+               (!('holderName' in data) || (data.holderName is string && data.holderName.size() <= 120)) &&
+               data.linkedAccountId is string && data.linkedAccountId.size() >= 1 && data.linkedAccountId.size() <= 128 &&
+               data.openingBalance is int && data.openingBalance >= 0 &&
+               data.cashAccount is bool &&
+               data.status in ['ACTIVE', 'INACTIVE'];
+      }
+
+      match /bank_accounts/{bankId} {
+        allow list: if isSignedIn() && request.auth.uid in resource.data.staffUids;
+        allow get: if isSignedIn() && isValidId(bankId) && isActiveMember(coopId);
+        allow create, update: if isSignedIn() && isValidId(bankId) && isValidBankAccount(incoming()) && canManageAccounting(coopId);
+        allow delete: if false;
+      }
+
+      // --- 3. Chart of Accounts (COA) ---
+      function isValidAccount(data) {
+        return hasValidBaseCoopFields(data, coopId) &&
+               data.code is string && data.code.size() >= 2 && data.code.size() <= 32 &&
+               data.name is string && data.name.size() >= 2 && data.name.size() <= 140 &&
+               data.category in ['ASSET', 'LIABILITY', 'EQUITY', 'REVENUE', 'EXPENSE'] &&
+               (!('subcategory' in data) || (data.subcategory is string && data.subcategory.size() <= 100)) &&
+               (!('unitId' in data) || (data.unitId is string && data.unitId.size() <= 128)) &&
+               (!('role' in data) || (data.role is string && data.role.size() <= 40)) &&
+               data.normalBalance in ['DEBIT', 'CREDIT'] &&
+               data.contraAccount is bool &&
+               data.status in ['ACTIVE', 'INACTIVE'] &&
+               (!('description' in data) || (data.description is string && data.description.size() <= 300)) &&
+               data.usedInJournal is bool;
+      }
+
+      match /accounts/{accountId} {
+        allow list: if isSignedIn() && request.auth.uid in resource.data.staffUids;
+        allow get: if isSignedIn() && isValidId(accountId) && isActiveMember(coopId);
+        allow create: if isSignedIn() && isValidId(accountId) && isValidAccount(incoming()) && canManageAccounting(coopId);
+        allow update: if isSignedIn() && isValidId(accountId) && isValidAccount(incoming()) && canRecordUnitOps(coopId);
+        allow delete: if isSignedIn() && isValidId(accountId) && canManageAccounting(coopId) && resource.data.usedInJournal == false;
+      }
+
+      // --- 4. Members, Savings & Loans ---
+      function isValidMember(data) {
+        return hasValidBaseCoopFields(data, coopId) &&
+               data.memberNo is string && data.memberNo.size() >= 2 && data.memberNo.size() <= 40 &&
+               data.fullName is string && data.fullName.size() >= 2 && data.fullName.size() <= 140 &&
+               (!('phone' in data) || (data.phone is string && data.phone.size() <= 40)) &&
+               (!('address' in data) || (data.address is string && data.address.size() <= 300)) &&
+               data.joinDate is string && data.joinDate.size() >= 8 && data.joinDate.size() <= 20 &&
+               data.status in ['ACTIVE', 'INACTIVE', 'WITHDRAWN'] &&
+               data.principalBalance is int && data.principalBalance >= 0 &&
+               data.mandatoryBalance is int && data.mandatoryBalance >= 0 &&
+               data.voluntaryBalance is int && data.voluntaryBalance >= 0 &&
+               data.outstandingLoan is int && data.outstandingLoan >= 0 &&
+               data.exemptMandatory is bool;
+      }
+
+      match /members/{memberId} {
+        allow list: if isSignedIn() && request.auth.uid in resource.data.staffUids;
+        allow get: if isSignedIn() && isValidId(memberId) && isActiveMember(coopId);
+        allow create, update: if isSignedIn() && isValidId(memberId) && isValidMember(incoming()) && canManageMembers(coopId);
+        allow delete: if false;
+      }
+
+      function isValidSavingsMutation(data) {
+        return hasValidBaseCoopFields(data, coopId) &&
+               data.memberId is string && data.memberId.size() >= 1 && data.memberId.size() <= 128 &&
+               data.memberName is string && data.memberName.size() >= 1 && data.memberName.size() <= 140 &&
+               data.savingsType in ['PRINCIPAL', 'MANDATORY', 'VOLUNTARY'] &&
+               data.direction in ['DEPOSIT', 'WITHDRAWAL'] &&
+               data.amount is int && data.amount > 0 &&
+               data.mutationDate is string && data.mutationDate.size() >= 8 && data.mutationDate.size() <= 20 &&
+               (!('billingMonth' in data) || (data.billingMonth is string && data.billingMonth.size() <= 20)) &&
+               data.referenceNo is string && data.referenceNo.size() >= 1 && data.referenceNo.size() <= 60 &&
+               data.journalId is string && data.journalId.size() >= 1 && data.journalId.size() <= 128 &&
+               (!('notes' in data) || (data.notes is string && data.notes.size() <= 300));
+      }
+
+      match /savings_mutations/{mutationId} {
+        allow list: if isSignedIn() && request.auth.uid in resource.data.staffUids;
+        allow get: if isSignedIn() && isValidId(mutationId) && isActiveMember(coopId);
+        allow create: if isSignedIn() && isValidId(mutationId) && isValidSavingsMutation(incoming()) && canManageMembers(coopId);
+        allow update, delete: if false;
+      }
+
+      function isValidMemberLoan(data) {
+        return hasValidBaseCoopFields(data, coopId) &&
+               data.memberId is string && data.memberId.size() >= 1 && data.memberId.size() <= 128 &&
+               data.memberName is string && data.memberName.size() >= 1 && data.memberName.size() <= 140 &&
+               data.loanNo is string && data.loanNo.size() >= 2 && data.loanNo.size() <= 60 &&
+               (!('unitId' in data) || (data.unitId is string && data.unitId.size() <= 128)) &&
+               data.disbursementDate is string && data.disbursementDate.size() >= 8 && data.disbursementDate.size() <= 20 &&
+               data.dueDate is string && data.dueDate.size() >= 8 && data.dueDate.size() <= 20 &&
+               data.principalAmount is int && data.principalAmount > 0 &&
+               data.interestRatePct is number && data.interestRatePct >= 0 && data.interestRatePct <= 100 &&
+               data.termMonths is int && data.termMonths >= 1 && data.termMonths <= 360 &&
+               data.principalPaid is int && data.principalPaid >= 0 && data.principalPaid <= data.principalAmount &&
+               data.interestPaid is int && data.interestPaid >= 0 &&
+               data.status in ['ACTIVE', 'PAID_OFF', 'OVERDUE', 'WRITTEN_OFF'] &&
+               data.journalId is string && data.journalId.size() >= 1 && data.journalId.size() <= 128 &&
+               (!('notes' in data) || (data.notes is string && data.notes.size() <= 300));
+      }
+
+      match /loans/{loanId} {
+        allow list: if isSignedIn() && request.auth.uid in resource.data.staffUids;
+        allow get: if isSignedIn() && isValidId(loanId) && isActiveMember(coopId);
+        allow create, update: if isSignedIn() && isValidId(loanId) && isValidMemberLoan(incoming()) && canManageMembers(coopId);
+        allow delete: if false;
+      }
+
+      function isValidLoanPayment(data) {
+        return hasValidBaseCoopFields(data, coopId) &&
+               data.loanId is string && data.loanId.size() >= 1 && data.loanId.size() <= 128 &&
+               data.memberId is string && data.memberId.size() >= 1 && data.memberId.size() <= 128 &&
+               data.paymentDate is string && data.paymentDate.size() >= 8 && data.paymentDate.size() <= 20 &&
+               data.principalPaid is int && data.principalPaid >= 0 &&
+               data.interestPaid is int && data.interestPaid >= 0 &&
+               data.penaltyPaid is int && data.penaltyPaid >= 0 &&
+               (data.principalPaid + data.interestPaid + data.penaltyPaid) > 0 &&
+               data.referenceNo is string && data.referenceNo.size() >= 1 && data.referenceNo.size() <= 60 &&
+               data.journalId is string && data.journalId.size() >= 1 && data.journalId.size() <= 128;
+      }
+
+      match /loan_payments/{paymentId} {
+        allow list: if isSignedIn() && request.auth.uid in resource.data.staffUids;
+        allow get: if isSignedIn() && isValidId(paymentId) && isActiveMember(coopId);
+        allow create: if isSignedIn() && isValidId(paymentId) && isValidLoanPayment(incoming()) && canManageMembers(coopId);
+        allow update, delete: if false;
+      }
+
+      // --- 5. Budgets (Targets, RAPB, RAB, Projections) ---
+      function isValidBudgetItem(data) {
+        return hasValidBaseCoopFields(data, coopId) &&
+               data.kind in ['TARGET', 'RAPB', 'RAB', 'PROJECTION'] &&
+               data.periodYear is int && data.periodYear >= 2000 && data.periodYear <= 2100 &&
+               (!('unitId' in data) || (data.unitId is string && data.unitId.size() <= 128)) &&
+               (!('accountId' in data) || (data.accountId is string && data.accountId.size() <= 128)) &&
+               data.title is string && data.title.size() >= 2 && data.title.size() <= 140 &&
+               (!('category' in data) || (data.category is string && data.category.size() <= 80)) &&
+               (!('quantity' in data) || (data.quantity is int && data.quantity >= 0)) &&
+               (!('unitLabel' in data) || (data.unitLabel is string && data.unitLabel.size() <= 40)) &&
+               (!('unitPrice' in data) || (data.unitPrice is int && data.unitPrice >= 0)) &&
+               data.plannedAmount is int && data.plannedAmount >= 0 &&
+               (!('growthRatePct' in data) || (data.growthRatePct is number && data.growthRatePct >= -100 && data.growthRatePct <= 1000)) &&
+               (!('fundingSource' in data) || (data.fundingSource is string && data.fundingSource.size() <= 100)) &&
+               (!('notes' in data) || (data.notes is string && data.notes.size() <= 300));
+      }
+
+      match /budgets/{budgetId} {
+        allow list: if isSignedIn() && request.auth.uid in resource.data.staffUids;
+        allow get: if isSignedIn() && isValidId(budgetId) && isActiveMember(coopId);
+        allow create, update: if isSignedIn() && isValidId(budgetId) && isValidBudgetItem(incoming()) && canRecordUnitOps(coopId);
+        allow delete: if isSignedIn() && isValidId(budgetId) && canManageAccounting(coopId);
+      }
+
+      // --- 6. Transactions ---
+      function isValidCoopTransaction(data) {
+        return hasValidBaseCoopFields(data, coopId) &&
+               data.txNo is string && data.txNo.size() >= 2 && data.txNo.size() <= 60 &&
+               data.category in ['REVENUE', 'PURCHASE', 'LOAN', 'SAVINGS', 'EXPENSE', 'FIXED_ASSET', 'EXTERNAL_FUNDING', 'CASH_BANK_SHU', 'MANUAL_JOURNAL', 'OPENING_BALANCE'] &&
+               data.subType is string && data.subType.size() >= 2 && data.subType.size() <= 60 &&
+               data.txDate is string && data.txDate.size() >= 8 && data.txDate.size() <= 20 &&
+               data.periodId is string && data.periodId.size() >= 1 && data.periodId.size() <= 128 &&
+               (!('unitId' in data) || (data.unitId is string && data.unitId.size() <= 128)) &&
+               (!('memberId' in data) || (data.memberId is string && data.memberId.size() <= 128)) &&
+               data.amount is int && data.amount > 0 &&
+               data.journalId is string && data.journalId.size() >= 1 && data.journalId.size() <= 128 &&
+               (!('referenceNo' in data) || (data.referenceNo is string && data.referenceNo.size() <= 60)) &&
+               data.description is string && data.description.size() >= 2 && data.description.size() <= 300 &&
+               data.createdByUid == request.auth.uid;
+      }
+
+      match /transactions/{txId} {
+        allow list: if isSignedIn() && request.auth.uid in resource.data.staffUids;
+        allow get: if isSignedIn() && isValidId(txId) && isActiveMember(coopId);
+        allow create: if isSignedIn() && isValidId(txId) && isValidCoopTransaction(incoming()) && canRecordUnitOps(coopId);
+        allow update, delete: if false;
+      }
+
+      // --- 7. General Journals (Immutable once posted; reversal-only) ---
+      function isValidJournalEntry(data) {
+        return hasValidBaseCoopFields(data, coopId) &&
+               data.journalNo is string && data.journalNo.size() >= 2 && data.journalNo.size() <= 60 &&
+               data.journalType in ['JU', 'AJ', 'SA', 'JK'] &&
+               data.entryDate is string && data.entryDate.size() >= 8 && data.entryDate.size() <= 20 &&
+               data.periodId is string && data.periodId.size() >= 1 && data.periodId.size() <= 128 &&
+               (!('unitId' in data) || (data.unitId is string && data.unitId.size() <= 128)) &&
+               (!('referenceNo' in data) || (data.referenceNo is string && data.referenceNo.size() <= 60)) &&
+               data.description is string && data.description.size() >= 2 && data.description.size() <= 300 &&
+               data.totalDebit is int && data.totalDebit > 0 &&
+               data.totalCredit is int && data.totalCredit == data.totalDebit &&
+               data.status in ['POSTED', 'REVERSED'] &&
+               (!('reversedByJournalId' in data) || (data.reversedByJournalId is string && data.reversedByJournalId.size() <= 128)) &&
+               (!('reversesJournalId' in data) || (data.reversesJournalId is string && data.reversesJournalId.size() <= 128)) &&
+               data.lines is list && data.lines.size() >= 2 && data.lines.size() <= 30 &&
+               data.createdByUid is string && data.createdByUid.size() >= 1 && data.createdByUid.size() <= 128;
+      }
+
+      match /journals/{journalId} {
+        allow list: if isSignedIn() && request.auth.uid in resource.data.staffUids;
+        allow get: if isSignedIn() && isValidId(journalId) && isActiveMember(coopId);
+        allow create: if isSignedIn() && isValidId(journalId) && isValidJournalEntry(incoming()) && canRecordUnitOps(coopId) && incoming().status == 'POSTED';
+        allow update: if isSignedIn() && isValidId(journalId) && isValidJournalEntry(incoming()) && canManageAccounting(coopId) &&
+                         existing().status == 'POSTED' && incoming().status == 'REVERSED' &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['status', 'reversedByJournalId', 'updatedAt']);
+        allow delete: if false;
+      }
+
+      // --- 10. Reconciliations & Adjustments ---
+      function isValidReconciliation(data) {
+        return hasValidBaseCoopFields(data, coopId) &&
+               data.reconType in ['CASH', 'BANK', 'STOCK_OPNAME', 'ADJUSTMENT'] &&
+               data.reconDate is string && data.reconDate.size() >= 8 && data.reconDate.size() <= 20 &&
+               (!('unitId' in data) || (data.unitId is string && data.unitId.size() <= 128)) &&
+               data.accountId is string && data.accountId.size() >= 1 && data.accountId.size() <= 128 &&
+               (!('bankAccountId' in data) || (data.bankAccountId is string && data.bankAccountId.size() <= 128)) &&
+               data.bookBalance is int &&
+               data.physicalOrStatementBalance is int &&
+               data.difference is int &&
+               data.officerName is string && data.officerName.size() >= 2 && data.officerName.size() <= 120 &&
+               (!('notes' in data) || (data.notes is string && data.notes.size() <= 400)) &&
+               (!('adjustmentJournalId' in data) || (data.adjustmentJournalId is string && data.adjustmentJournalId.size() <= 128));
+      }
+
+      match /reconciliations/{reconId} {
+        allow list: if isSignedIn() && request.auth.uid in resource.data.staffUids;
+        allow get: if isSignedIn() && isValidId(reconId) && isActiveMember(coopId);
+        allow create: if isSignedIn() && isValidId(reconId) && isValidReconciliation(incoming()) && canManageAccounting(coopId);
+        allow update, delete: if false;
+      }
+
+      // --- 11. Fixed Assets & Depreciation ---
+      function isValidFixedAsset(data) {
+        return hasValidBaseCoopFields(data, coopId) &&
+               data.assetCode is string && data.assetCode.size() >= 2 && data.assetCode.size() <= 40 &&
+               data.name is string && data.name.size() >= 2 && data.name.size() <= 140 &&
+               data.category in ['EQUIPMENT', 'VEHICLE', 'BUILDING', 'WAREHOUSE', 'MACHINERY', 'REFRIGERATION', 'LAND', 'OTHER'] &&
+               (!('unitId' in data) || (data.unitId is string && data.unitId.size() <= 128)) &&
+               (!('assetAccountId' in data) || (data.assetAccountId is string && data.assetAccountId.size() <= 128)) &&
+               (!('depExpenseAccountId' in data) || (data.depExpenseAccountId is string && data.depExpenseAccountId.size() <= 128)) &&
+               (!('accumDepAccountId' in data) || (data.accumDepAccountId is string && data.accumDepAccountId.size() <= 128)) &&
+               data.acquisitionDate is string && data.acquisitionDate.size() >= 8 && data.acquisitionDate.size() <= 20 &&
+               (!('depreciationStartDate' in data) || (data.depreciationStartDate is string && data.depreciationStartDate.size() <= 20)) &&
+               data.acquisitionCost is int && data.acquisitionCost > 0 &&
+               data.residualValue is int && data.residualValue >= 0 && data.residualValue <= data.acquisitionCost &&
+               data.usefulLifeMonths is int && data.usefulLifeMonths >= 0 && data.usefulLifeMonths <= 1200 &&
+               data.openingAccumDep is int && data.openingAccumDep >= 0 &&
+               data.accumulatedDep is int && data.accumulatedDep >= 0 &&
+               (!('lastDepMonth' in data) || (data.lastDepMonth is string && data.lastDepMonth.size() <= 20)) &&
+               data.status in ['ACTIVE', 'DISPOSED'] &&
+               (!('disposalDate' in data) || (data.disposalDate is string && data.disposalDate.size() <= 20)) &&
+               (!('disposalProceeds' in data) || (data.disposalProceeds is int && data.disposalProceeds >= 0));
+      }
+
+      match /fixed_assets/{assetId} {
+        allow list: if isSignedIn() && request.auth.uid in resource.data.staffUids;
+        allow get: if isSignedIn() && isValidId(assetId) && isActiveMember(coopId);
+        allow create, update: if isSignedIn() && isValidId(assetId) && isValidFixedAsset(incoming()) && canManageAccounting(coopId);
+        allow delete: if false;
+      }
+
+      // --- 12. CALK Notes ---
+      function isValidCalkNote(data) {
+        return hasValidBaseCoopFields(data, coopId) &&
+               data.sectionKey is string && data.sectionKey.size() >= 2 && data.sectionKey.size() <= 60 &&
+               data.title is string && data.title.size() >= 2 && data.title.size() <= 160 &&
+               data.content is string && data.content.size() <= 5000 &&
+               data.sortOrder is int && data.sortOrder >= 0 && data.sortOrder <= 100 &&
+               data.updatedByUid == request.auth.uid;
+      }
+
+      match /calk_notes/{noteId} {
+        allow list: if isSignedIn() && request.auth.uid in resource.data.staffUids;
+        allow get: if isSignedIn() && isValidId(noteId) && isActiveMember(coopId);
+        allow create, update: if isSignedIn() && isValidId(noteId) && isValidCalkNote(incoming()) && canManageGovernance(coopId);
+        allow delete: if false;
+      }
+
+      // --- 13. SHU Distribution ---
+      function isValidShuPeriod(data) {
+        return hasValidBaseCoopFields(data, coopId) &&
+               data.periodId is string && data.periodId.size() >= 1 && data.periodId.size() <= 128 &&
+               data.periodYear is int && data.periodYear >= 2000 && data.periodYear <= 2100 &&
+               data.netShu is int &&
+               data.ratBasis is string && data.ratBasis.size() >= 2 && data.ratBasis.size() <= 300 &&
+               data.status in ['DRAFT', 'APPROVED', 'DISTRIBUTED'] &&
+               (!('allocationJournalId' in data) || (data.allocationJournalId is string && data.allocationJournalId.size() <= 128)) &&
+               data.allocations is list && data.allocations.size() >= 1 && data.allocations.size() <= 12;
+      }
+
+      match /shu_periods/{shuId} {
+        allow list: if isSignedIn() && request.auth.uid in resource.data.staffUids;
+        allow get: if isSignedIn() && isValidId(shuId) && isActiveMember(coopId);
+        allow create: if isSignedIn() && isValidId(shuId) && isValidShuPeriod(incoming()) && canManageAccounting(coopId);
+        allow update: if isSignedIn() && isValidId(shuId) && isValidShuPeriod(incoming()) && canManageAccounting(coopId) &&
+                         (existing().status == 'DRAFT' || isCoopAdmin(coopId));
+        allow delete: if false;
+      }
+
+      function isValidMemberShuShare(data) {
+        return hasValidBaseCoopFields(data, coopId) &&
+               data.shuId is string && data.shuId.size() >= 1 && data.shuId.size() <= 128 &&
+               data.memberId is string && data.memberId.size() >= 1 && data.memberId.size() <= 128 &&
+               data.memberName is string && data.memberName.size() >= 1 && data.memberName.size() <= 140 &&
+               (!('savingsContribution' in data) || data.savingsContribution is int) &&
+               (!('businessContribution' in data) || data.businessContribution is int) &&
+               data.capitalShu is int && data.capitalShu >= 0 &&
+               data.businessShu is int && data.businessShu >= 0 &&
+               data.totalShu is int && data.totalShu >= 0 &&
+               data.paidAmount is int && data.paidAmount >= 0 && data.paidAmount <= data.totalShu &&
+               data.status in ['UNPAID', 'PARTIAL', 'PAID'];
+      }
+
+      match /member_shu/{shareId} {
+        allow list: if isSignedIn() && request.auth.uid in resource.data.staffUids;
+        allow get: if isSignedIn() && isValidId(shareId) && isActiveMember(coopId);
+        allow create, update: if isSignedIn() && isValidId(shareId) && isValidMemberShuShare(incoming()) && canManageAccounting(coopId);
+        allow delete: if false;
+      }
+
+      function isValidShuPayment(data) {
+        return hasValidBaseCoopFields(data, coopId) &&
+               data.shuId is string && data.shuId.size() >= 1 && data.shuId.size() <= 128 &&
+               data.targetType in ['MEMBER', 'FUND'] &&
+               data.targetId is string && data.targetId.size() >= 1 && data.targetId.size() <= 128 &&
+               data.targetName is string && data.targetName.size() >= 1 && data.targetName.size() <= 140 &&
+               data.amount is int && data.amount > 0 &&
+               data.paymentDate is string && data.paymentDate.size() >= 8 && data.paymentDate.size() <= 20 &&
+               data.referenceNo is string && data.referenceNo.size() >= 1 && data.referenceNo.size() <= 60 &&
+               data.journalId is string && data.journalId.size() >= 1 && data.journalId.size() <= 128;
+      }
+
+      match /shu_payments/{paymentId} {
+        allow list: if isSignedIn() && request.auth.uid in resource.data.staffUids;
+        allow get: if isSignedIn() && isValidId(paymentId) && isActiveMember(coopId);
+        allow create: if isSignedIn() && isValidId(paymentId) && isValidShuPayment(incoming()) && canManageAccounting(coopId);
+        allow update, delete: if false;
+      }
+
+      // --- 15. RAT Checklists & Accounting Calendar ---
+      function isValidRatChecklist(data) {
+        return hasValidBaseCoopFields(data, coopId) &&
+               data.periodYear is int && data.periodYear >= 2000 && data.periodYear <= 2100 &&
+               data.code is string && data.code.size() >= 2 && data.code.size() <= 40 &&
+               data.title is string && data.title.size() >= 2 && data.title.size() <= 160 &&
+               data.category is string && data.category.size() >= 2 && data.category.size() <= 60 &&
+               (!('autoCheckKey' in data) || (data.autoCheckKey is string && data.autoCheckKey.size() <= 60)) &&
+               data.completed is bool &&
+               (!('assignedRole' in data) || (data.assignedRole is string && data.assignedRole.size() <= 40)) &&
+               (!('deadline' in data) || (data.deadline is string && data.deadline.size() <= 20)) &&
+               (!('notes' in data) || (data.notes is string && data.notes.size() <= 400)) &&
+               (!('signedOffBy' in data) || (data.signedOffBy is string && data.signedOffBy.size() <= 120));
+      }
+
+      match /rat_checklists/{itemId} {
+        allow list: if isSignedIn() && request.auth.uid in resource.data.staffUids;
+        allow get: if isSignedIn() && isValidId(itemId) && isActiveMember(coopId);
+        allow create, update: if isSignedIn() && isValidId(itemId) && isValidRatChecklist(incoming()) && canManageGovernance(coopId);
+        allow delete: if isSignedIn() && isValidId(itemId) && isCoopAdmin(coopId);
+      }
+
+      function isValidCalendarTask(data) {
+        return hasValidBaseCoopFields(data, coopId) &&
+               data.frequency in ['DAILY', 'WEEKLY', 'MONTHLY', 'QUARTERLY', 'ANNUAL'] &&
+               data.title is string && data.title.size() >= 2 && data.title.size() <= 140 &&
+               (!('description' in data) || (data.description is string && data.description.size() <= 300)) &&
+               (!('assignedRole' in data) || (data.assignedRole is string && data.assignedRole.size() <= 40)) &&
+               (!('dueDate' in data) || (data.dueDate is string && data.dueDate.size() <= 20)) &&
+               data.completed is bool;
+      }
+
+      match /calendar_tasks/{taskId} {
+        allow list: if isSignedIn() && request.auth.uid in resource.data.staffUids;
+        allow get: if isSignedIn() && isValidId(taskId) && isActiveMember(coopId);
+        allow create, update: if isSignedIn() && isValidId(taskId) && isValidCalendarTask(incoming()) && canManageGovernance(coopId);
+        allow delete: if isSignedIn() && isValidId(taskId) && isCoopAdmin(coopId);
+      }
+
+      // --- 16. Import & Backup Logs ---
+      function isValidImportLog(data) {
+        return hasValidBaseCoopFields(data, coopId) &&
+               data.fileName is string && data.fileName.size() >= 1 && data.fileName.size() <= 200 &&
+               data.format is string && data.format.size() >= 2 && data.format.size() <= 20 &&
+               data.mode is string && data.mode.size() >= 2 && data.mode.size() <= 40 &&
+               (!('importedCounts' in data) || (data.importedCounts is string && data.importedCounts.size() <= 500)) &&
+               data.errorCount is int && data.errorCount >= 0 &&
+               data.warningCount is int && data.warningCount >= 0 &&
+               data.status in ['SUCCESS', 'FAILED', 'CANCELLED'] &&
+               data.actorUid == request.auth.uid;
+      }
+
+      match /import_logs/{logId} {
+        allow list: if isSignedIn() && request.auth.uid in resource.data.staffUids;
+        allow get: if isSignedIn() && isValidId(logId) && isActiveMember(coopId);
+        allow create: if isSignedIn() && isValidId(logId) && isValidImportLog(incoming()) && canManageAccounting(coopId);
+        allow update, delete: if false;
+      }
+
+      // --- Security: Immutable Audit Logs ---
+      function isValidAuditLog(data) {
+        return data.coopId == coopId &&
+               isValidStaffList(data.staffUids) &&
+               request.auth.uid in data.staffUids &&
+               data.actorUid == request.auth.uid &&
+               data.actorEmail is string && data.actorEmail.size() >= 3 && data.actorEmail.size() <= 200 &&
+               data.actorRole is string && data.actorRole.size() >= 2 && data.actorRole.size() <= 40 &&
+               data.module is string && data.module.size() >= 2 && data.module.size() <= 60 &&
+               data.action is string && data.action.size() >= 2 && data.action.size() <= 60 &&
+               data.targetType is string && data.targetType.size() >= 2 && data.targetType.size() <= 60 &&
+               data.targetId is string && data.targetId.size() >= 1 && data.targetId.size() <= 128 &&
+               data.summary is string && data.summary.size() >= 2 && data.summary.size() <= 400 &&
+               (!('beforeSummary' in data) || (data.beforeSummary is string && data.beforeSummary.size() <= 500)) &&
+               (!('afterSummary' in data) || (data.afterSummary is string && data.afterSummary.size() <= 500)) &&
+               isValidTimestamp(data.createdAt);
+      }
+
+      match /audit_logs/{auditId} {
+        allow list: if isSignedIn() && request.auth.uid in resource.data.staffUids;
+        allow get: if isSignedIn() && isValidId(auditId) && isActiveMember(coopId);
+        allow create: if isSignedIn() && isValidId(auditId) && isValidAuditLog(incoming());
+        allow update, delete: if false;
+      }
+    }
+  }
+}

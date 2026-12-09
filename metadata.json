@@ -1,0 +1,6 @@
+{
+  "name": "Melek Duit Koperasi",
+  "description": "Integrated cooperative accounting and management information system with 16 modules, double-entry journals, financial reports, SHU distribution, and RAT readiness.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
